@@ -1,0 +1,10 @@
+stations.csv
+data/
+gps/
+maintenance_log.md
+__pycache__/
+.pytest_cache/
+*.pyc
+flags.csv
+report.html
+report.pdf

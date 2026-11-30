@@ -1,8 +1,11 @@
 # Weather-station data-quality checker
 
-Sharvari Jadhav /n
+Sharvari Jadhav 
+
 Email: sharvarijadhav2206@gmail.com
+
 Video: https://drive.google.com/file/d/1IdxZITlaUCDdPayM4gskhV-jVUNRkMKW/view?usp=sharing
+
 Run: python check.py <pack_folder>
 
 Overview

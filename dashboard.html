@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Weather network status</title>
+<style>
+:root{--ink:#1d2b36;--mute:#5d6b76;--bg:#f6f7f4;--line:#d9ded8;--ok:#2f7d5b;--fixed:#2b6fa3;--note:#8a6d1a;--bad:#b23a48}
+@media(prefers-color-scheme:dark){:root{--ink:#e8ecef;--mute:#9aa7b1;--bg:#161c21;--line:#2c353c;--ok:#5cc39a;--fixed:#6fb0e6;--note:#d9b95a;--bad:#f0768a}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 18px 60px}
+h1{font:700 30px/1.25 Georgia,serif;margin:0 0 6px}h2{font:700 20px Georgia,serif;margin:0}
+.sub{color:var(--mute);margin:0 0 26px}
+.st{border-left:6px solid var(--line);padding:4px 0 4px 16px;margin:0 0 30px}
+.st.bad{border-color:var(--bad)}.st.fixed{border-color:var(--fixed)}.st.note{border-color:var(--note)}.st.ok{border-color:var(--ok)}
+.st header{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.tag{font-size:14px;font-weight:600;color:var(--c,var(--ink))}
+.tag.bad,.seg.bad{--c:var(--bad)}.tag.fixed,.seg.fixed{--c:var(--fixed)}.tag.note,.seg.note{--c:var(--note)}.tag.ok{--c:var(--ok)}
+.track{position:relative;height:12px;border-radius:6px;background:var(--line);margin:10px 0 12px}
+.seg{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--c)}
+ul,ol{padding-left:20px;margin:6px 0}li{margin:0 0 10px}
+.when{display:block;color:var(--mute);font-size:15px}.quiet{color:var(--mute);margin:4px 0}
+.axis{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin:-18px 0 26px}
+.visit{border-top:1px solid var(--line);padding-top:22px}
+details{font-size:15px;color:var(--mute)}
+</style></head><body><main>
+<h1>4 of 8 stations have data you should not use.</h1>
+<p class="sub">Weather network check, 01 Mar 00:00 to 11 Apr 23:50 (UTC). Each bar is the full period; colored parts show where something was found.</p>
+<div class="axis"><span>01 Mar 00:00</span><span>11 Apr 23:50</span></div>
+<section class="st ok"><header><h2>S01</h2><span class="tag ok">No problems found</span></header><div class="track"></div><p class=quiet>Nothing unusual in this period.</p></section><section class="st bad"><header><h2>S02</h2><span class="tag bad">Some data unusable</span></header><div class="track"><i class="seg bad" style="left:50.01%;width:49.99%"></i></div><ul><li class="bad"><b>Air pressure</b>: pressure_hpa stepped relative to the other stations and stayed shifted<span class="when">22 Mar 00:00 to 11 Apr 23:50 (504 h)</span><span class="tag bad">Don't use this data</span></li></ul></section><section class="st bad"><header><h2>S03</h2><span class="tag bad">Some data unusable</span></header><div class="track"><i class="seg bad" style="left:41.08%;width:7.94%"></i></div><ul><li class="bad"><b>Temperature</b>: sensor stuck (identical readings)<span class="when">18 Mar 06:00 to 21 Mar 14:00 (80 h)</span><span class="tag bad">Don't use this data</span></li></ul></section><section class="st ok"><header><h2>S04</h2><span class="tag ok">No problems found</span></header><div class="track"></div><p class=quiet>Nothing unusual in this period.</p></section><section class="st bad"><header><h2>S05</h2><span class="tag bad">Some data unusable</span></header><div class="track"><i class="seg fixed" style="left:0.00%;width:100.00%"></i><i class="seg bad" style="left:15.50%;width:8.32%"></i></div><ul><li class="fixed"><b>Station location details</b>: station position in stations.csv disagrees with GPS<span class="when">01 Mar 00:00 to 11 Apr 23:50 (1008 h)</span><span class="tag fixed">Fixed automatically</span></li><li class="bad"><b>Humidity</b>: rh_pct outside physical limits<span class="when">07 Mar 12:10 to 11 Mar 00:00 (84 h)</span><span class="tag bad">Don't use this data</span></li></ul></section><section class="st fixed"><header><h2>S06</h2><span class="tag fixed">Fixed automatically</span></header><div class="track"><i class="seg fixed" style="left:56.38%;width:43.62%"></i></div><ul><li class="fixed"><b>All sensors (logger clock)</b>: logger clock offset from UTC<span class="when">24 Mar 16:10 to 11 Apr 23:50 (440 h)</span><span class="tag fixed">Fixed automatically</span></li></ul></section><section class="st ok"><header><h2>S07</h2><span class="tag ok">No problems found</span></header><div class="track"></div><p class=quiet>Nothing unusual in this period.</p></section><section class="st bad"><header><h2>S08</h2><span class="tag bad">Some data unusable</span></header><div class="track"><i class="seg bad" style="left:37.11%;width:3.52%"></i><i class="seg fixed" style="left:83.35%;width:2.36%"></i></div><ul><li class="bad"><b>All sensors (logger clock)</b>: no observations (gap)<span class="when">16 Mar 14:00 to 18 Mar 01:30 (36 h)</span><span class="tag bad">Don't use this data</span></li><li class="fixed"><b>All sensors (logger clock)</b>: block replayed (exact copy of earlier rows)<span class="when">05 Apr 00:00 to 05 Apr 23:50 (24 h)</span><span class="tag fixed">Fixed automatically</span></li></ul></section>
+<section class="visit"><h2>Next technician visit</h2><p>Send the technician to <b>S02</b>.</p></section>
+<p class="sub">Red: don't use this data. Blue: the problem was fixed automatically and the data is usable after the fix. Gold: unusual but real weather or behavior.</p>
+</main></body></html>

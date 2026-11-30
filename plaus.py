@@ -13,14 +13,15 @@ BOUNDS = {"rh_pct": (0, 100), "wind_kmh": (0, None), "wind_dir_deg": (0, 360),
           "rain_mm": (0, None), "ghi_wm2": (0, None)}
 
 def cand(key, sid, ch, t0, t1, issue, note, legs, correct_how=None):
-    act = policy.ACTIONS.get(key)
-    if act not in (None, "exclude", "correct", "keep"):
-        raise ValueError(f"policy.ACTIONS[{key!r}] must be exclude, correct, keep or None")
+    act, reviewed = policy.resolve(key)
     if act == "correct":
         if not correct_how:
             raise ValueError(f"policy chooses 'correct' for {key!r} but no defensible correction is defined")
         note = note.rstrip(".") + f"; correction: {correct_how}."
-    f = F(sid, ch, t0, t1, issue, act or "?", note, legs)
+    if not reviewed:
+        issue = policy.UNREVIEWED_PREFIX + issue
+        note = note.rstrip(".") + "; auto-flagged by default policy, not reviewed."
+    f = F(sid, ch, t0, t1, issue, act, note, legs)
     f["key"] = key
     return f
 

@@ -1,36 +1,27 @@
-# Ridgeline Schools Weather Network: 6-week data pack
+# Weather-station data-quality checker
 
-A small volunteer-run network of 8 automatic weather stations at schools, farms and community
-buildings across a mountain front. Each station has a data logger that records every 10 minutes and
-sends data over a mobile link. Each logger also has a GPS receiver that is meant to keep the clock
-right; the logger writes the GPS sentences it receives to a separate file.
+`python check.py <pack_folder>` reads a pack and writes `flags.csv` in the current folder.
 
-The stations are maintained by volunteers. Nobody has checked this data carefully.
+## Pack format
+`stations.csv`; `data/Sxx.csv` (timestamp plus 7 channels at 10 min); `gps/Sxx.nmea`; optional `maintenance_log.md`. The pack is not in this repo.
 
-## Files
+## Output
+`flags.csv` columns: `station_id, channel, start_utc, end_utc, issue, action, note`. Flags are merged intervals in UTC. `action` is `exclude`, `correct` or `keep`. Raw data is never modified.
 
-| Path | What it is |
-|---|---|
-| `stations.csv` | One row per station: id, name, lat/lon (decimal degrees, from the install sheet), elevation (m), install date, logging interval |
-| `data/Sxx.csv` | Logger records. One row per 10-minute interval, timestamped by the logger clock (meant to be UTC) |
-| `gps/Sxx.nmea` | `logger timestamp,NMEA sentence`, about one per hour. Standard NMEA 0183 `$GPRMC` and `$GPGGA` |
-| `maintenance_log.md` | Volunteers' notes, copied from a shared notebook |
+## What it checks
+Clock offsets (logger vs GPS), gaps, replayed blocks, stuck values, physical bounds, level shifts and persistent steps against the other stations, and GPS vs listed position. Thresholds are relative to each channel or the network, with no hardcoded station ids or dates. The maintenance log is never used to detect or decide; the nearest entry within ±3 days is only appended to a note.
 
-## Columns in `data/Sxx.csv`
+## Actions
+`policy.py` maps each candidate type to an action. A candidate without a decided action is still written, as `exclude` with the issue prefixed `unreviewed:`, never as `correct`. Hiding a possible fault costs more than losing some data.
 
-| Column | Unit | Notes |
-|---|---|---|
-| `timestamp_utc` | `YYYY-MM-DD HH:MM` | end of the 10-minute interval, logger clock |
-| `temp_c` | °C | air temperature, in a passive radiation shield |
-| `rh_pct` | % | relative humidity |
-| `pressure_hpa` | hPa | station (not sea-level) pressure |
-| `wind_kmh` | km/h | 10-minute mean wind speed |
-| `wind_dir_deg` | degrees | direction the wind blows from |
-| `rain_mm` | mm | rain in the interval, 0.2 mm tipping bucket |
-| `ghi_wm2` | W/m² | global horizontal irradiance |
+## Tuned after seeing the pack
+The bounds merge window, the stuck-run limit-value rule, the level-shift reference-offset removal, and the position floor. The persistent-step check was designed after seeing one station's weekly table, so its hit on this pack is not independent validation. See DECISIONS.md.
 
-## Licence and source
+## Not done
+Wind spikes, slow drift, a blocked rain gauge, a constant offset present from the start, clock checking without GPS (the GHI clock fit exists only as a diagnostic, and the night-GHI check is not integrated because nonzero night readings appear at every station). Cross-station checks assume most stations are right, so a fault shared by several stations will not stand out. Several candidate types have no reviewed action yet. The unseen-pack behaviour has only been tested on synthetic packs.
 
-The weather values are based on ERA5 reanalysis (Copernicus Climate Change Service, via the
-Open-Meteo archive API, CC BY 4.0). Station names, people, hardware and notes are fictional.
-Use this pack only for this assignment.
+## Tests
+Synthetic data only; each file runs as a script: `python test_clock.py`, `test_stuck.py`, `test_plaus.py`, `test_check.py`. `test_ghi.py` covers a module that is not integrated.
+
+## Report
+`python report.py .` builds `report.html` and `report.pdf` from the pack, `flags.csv` and `report_inputs.json`. It needs Edge or Chrome installed for the PDF.

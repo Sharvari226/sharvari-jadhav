@@ -16,7 +16,7 @@ assert plaus.check_bounds("T", d, d["ts_utc"], 600.0) == []      # 360 allowed
 
 v2 = v.copy(); v2[100:103] = 101.5; v2[106:108] = 103; v2[300] = 100.4
 o = frame(v2); c = plaus.check_bounds("T", o, o["ts_utc"], 600.0)
-assert len(c) == 2 and c[0]["action"] == "?", c                 # 100-107 merged (gap <= 1 h); 300 separate
+assert len(c) == 2 and c[0]["action"] == "exclude" and c[0]["issue"].startswith("unreviewed: "), c  # 100-107 merged; 300 separate   # 100-107 merged (gap <= 1 h); 300 separate
 assert c[0]["start_utc"] == fmt(o["ts_utc"][100]) and c[0]["end_utc"] == fmt(o["ts_utc"][107]), c
 
 policy.ACTIONS["bound:rh_pct:high"] = "correct"
@@ -59,7 +59,7 @@ assert plaus.check_step("A", tab(station(2, 1, n=n, shift=(1800, n, 6.0)), dict(
 oth = {"B": station(0, 2), "C": station(-3, 3), "D": station(5, 4)}
 assert run(station(2, 1), oth) == [], "clean, different fixed offsets"
 A = station(2, 1, shift=(600, 900, 6.0)); c = run(A, oth)
-assert len(c) == 1 and c[0]["channel"] == "temp_c" and c[0]["action"] == "?", c
+assert len(c) == 1 and c[0]["channel"] == "temp_c" and c[0]["action"] == "exclude" and c[0]["issue"].startswith("unreviewed: "), c
 ts = A["ts_utc"]; slack = pd.Timedelta(minutes=10 * 36)
 assert ts[600] - slack <= pd.Timestamp(c[0]["start_utc"], tz="UTC") <= ts[600] + slack, c
 assert ts[899] - slack <= pd.Timestamp(c[0]["end_utc"], tz="UTC") <= ts[899] + slack, c

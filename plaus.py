@@ -1,10 +1,10 @@
 from __future__ import annotations
 import numpy as np, pandas as pd
-from clock import F
+from clock import F, fmt
 from stuck import usable_series
 import policy
 
-MERGE_HOURS = 1.0        # policy: violations closer than this belong to one incident
+MERGE_HOURS = 6.0        # policy: raised from 1.0 AFTER seeing S05's RH readings 80 min apart; chosen equal to ROLL_HOURS so the module has one time scale; any value above ~1.4 h gives the same result on this pack       # policy: violations closer than this belong to one incident
 ROLL_HOURS = 6.0         # policy: smoothing window for the station-minus-reference residual
 K_SIGMA = 5.0            # policy: robust sigmas the smoothed residual must leave its baseline by
 MIN_SHIFT_HOURS = 12.0   # policy: shorter offsets are not reported (inversions, local weather)
@@ -88,3 +88,92 @@ def check_level_shift(sid, o, corr, step, others):
                             f"(robust scatter {sig:.2g}) for {hours:.3g} h, a change they did not share; edges are approximate to the {ROLL_HOURS:g} h smoothing window.",
                             ["station vs reference residual"]))
     return out
+
+STEP_WINDOW_DAYS = 3     # policy: days compared on each side of a candidate step
+STEP_Z = 6.0             # policy: robust sigmas above the network's own spread of step statistics
+STEP_MIN_Z = 3.0         # policy: floor, so a degenerate network cannot make small steps significant
+STEP_MIN_STATIONS = 5    # policy: fewer stations cannot give a meaningful network spread
+UNITS = {"temp_c": "degC", "rh_pct": "% RH", "pressure_hpa": "hPa"}
+
+def daily_anoms(o, corr, c):
+    s = usable_series(o, corr, c).dropna()
+    if s.empty: return None
+    d = s.resample("1D").median().dropna()
+    return (d - d.median()) if len(d) else None
+
+def best_step(d):
+    v = d.to_numpy(float); W = STEP_WINDOW_DAYS
+    if len(v) < 4 * W: return None
+    stat = [abs(np.median(v[i:i + W]) - np.median(v[i - W:i])) for i in range(W, len(v) - W + 1)]
+    k = int(np.argmax(stat)) + W
+    mad = lambda x: 1.4826 * float(np.median(np.abs(x - np.median(x))))
+    step = float(np.median(v[k:]) - np.median(v[:k]))
+    sc = max(mad(v[:k]), mad(v[k:]), 1e-9)
+    tail = float(np.median(v[-W:]) - np.median(v[k:k + W]))
+    return {"start": d.index[k], "step": step, "z": abs(step) / sc, "persists": abs(tail) < 0.5 * abs(step)}
+
+def step_table(obs, corrs, c):
+    D = {}
+    for sid, o in obs.items():
+        if c in o.columns:
+            d = daily_anoms(o, corrs[sid], c)
+            if d is not None: D[sid] = d
+    if len(D) < STEP_MIN_STATIONS: return {}
+    M = pd.DataFrame(D).sort_index(); out = {}
+    for sid in M.columns:
+        r = best_step((M[sid] - M.drop(columns=sid).median(axis=1)).dropna())
+        if r: out[sid] = r
+    return out
+
+def check_step(sid, tab, c, t_end):
+    if sid not in tab or len(tab) < STEP_MIN_STATIONS: return []
+    z = np.array([v["z"] for v in tab.values()])
+    thr = max(STEP_MIN_Z, float(np.median(z) + STEP_Z * 1.4826 * np.median(np.abs(z - np.median(z)))))
+    r = tab[sid]
+    if r["z"] <= thr or not r["persists"]: return []
+    top = max(v["z"] for k, v in tab.items() if k != sid)
+    return [cand(f"step:{c}", sid, c, r["start"], t_end, f"{c} stepped relative to the other stations and stayed shifted",
+                 f"{c} moved {r['step']:+.3g} {UNITS.get(c, '')} against the other stations on {r['start']:%Y-%m-%d} (dated to the day) "
+                 f"and stayed there to the end of the record, {r['z']:.1f} times its own day-to-day scatter against at most {top:.1f} "
+                 f"for any other station, so this is a change the rest of the network did not share.",
+                 ["station vs reference step"])]
+
+def _anomaly_residual(o, corr, others, c):
+    s = usable_series(o, corr, c).dropna()
+    refs = [usable_series(o2, c2, c).dropna() for o2, c2 in others.values() if c in o2.columns]
+    refs = [x - x.median() for x in refs if len(x)]
+    if len(s) < 10 or len(refs) < 2: return None
+    R = pd.concat(refs, axis=1)
+    ref = R.median(axis=1).where(R.notna().sum(axis=1) >= 2)
+    return ((s - s.median()) - ref).dropna()
+
+def extend_bounds(sid, o, corr, step, others, flags):
+    """Widen each bounds flag on a shift channel to where the station's offset from the others began and ended."""
+    for f in flags:
+        c = f["channel"]
+        if not f.get("key", "").startswith("bound:") or c not in SHIFT_CHANNELS: continue
+        r = _anomaly_residual(o, corr, others, c)
+        if r is None: continue
+        t0, t1 = pd.Timestamp(f["start_utc"], tz="UTC"), pd.Timestamp(f["end_utc"], tz="UTC")
+        if (t1 - t0).total_seconds() / 3600 + step / 3600 < MIN_SHIFT_HOURS:
+            continue
+        inside = r[(r.index >= t0) & (r.index <= t1)]; outside = r[(r.index < t0) | (r.index > t1)]
+        if len(inside) < 3 or len(outside) < 10: continue
+        base, lvl = float(outside.median()), float(inside.median())
+        sig = 1.4826 * float((outside - base).abs().median())
+        if not sig > 0 or abs(lvl - base) <= STEP_MIN_Z * sig: continue
+        mid = (base + lvl) / 2
+        on = ((lvl - base) * (r.rolling("60min", center=True, min_periods=3).median() - mid) > 0).to_numpy()
+        i0 = int(r.index.searchsorted(t0)); i1 = int(r.index.searchsorted(t1, side="right")) - 1
+        if i0 >= len(r) or i1 < 0: continue
+        a, b = i0, i1
+        while a > 0 and on[a - 1]: a -= 1
+        while b < len(r) - 1 and on[b + 1]: b += 1
+        n0, n1 = min(t0, r.index[a]), max(t1, r.index[b])
+        if n0 == t0 and n1 == t1: continue
+        before, after = (t0 - n0).total_seconds() / 3600, (n1 - t1).total_seconds() / 3600
+        f["start_utc"], f["end_utc"] = fmt(n0), fmt(n1)
+        f["note"] = (f["note"].rstrip().rstrip(".") + f"; the station's offset from the other stations began {before:.3g} h before the first "
+                     f"and ended {after:.3g} h after the last such reading, so the interval is widened to match.")
+    return flags
+

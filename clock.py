@@ -137,7 +137,7 @@ def analyse_station(sid, o, g=None, meta_min=None):
     for i in np.flatnonzero((miss >= MIN_GAP_SLOTS).to_numpy()):
         s_, e_ = u.iloc[i - 1] + pd.Timedelta(seconds=step), u.iloc[i] - pd.Timedelta(seconds=step)
         ng = int(((gr >= s_) & (gr <= e_)).sum()) if len(gr) else None
-        tail = ("" if ng is None else "; the GPS receiver was silent too, pointing to a station-wide outage" if ng == 0
+        tail = ("" if ng is None else "; the GPS sentences stopped too, so the loss was at the whole station or in its data path, not in one sensor" if ng == 0
                 else f"; the GPS receiver kept reporting ({ng} sentences), so only the logger or file lost data")
         flags.append(F(sid, "all", s_, e_, "no observations (gap)", "exclude",
                        f"No records for {int(miss.iloc[i])} consecutive {step/60:g}-minute slots ({(e_ - s_).total_seconds()/3600 + step/3600:.3g} h){tail}.",

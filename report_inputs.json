@@ -1,0 +1,14 @@
+{
+  "technician": {
+    "station": "S02",
+    "first_task": "A reading against a reference barometer.",
+    "next_checks": "",
+    "runner_up": "S06",
+    "runner_up_reason": "Its constant +6 h clock offset is already corrected in software."
+  },
+  "limitations_extra": [
+    "At every station the sun-position check shows small positive irradiance (up to about 11 W/m2) while the sun is up to about 12 degrees below the horizon. Because it appears at all stations it is treated as a property of the network, not a fault; its cause is unknown, so night-time irradiance was not used to flag anything.",
+    "Daily pressure at one station differs from the network by about 2-3 hPa from day to day, against about 1 hPa or less elsewhere (S01). No check explains this and it is not flagged.",
+    "Pressure at S06 sat roughly 1-2 hPa below the elevation trend in every week, including before its clock fault. A constant offset like this is invisible to the checks and is not flagged."
+  ]
+}

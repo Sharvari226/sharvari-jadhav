@@ -65,4 +65,10 @@ A, B, C = fresh(21)                                                        # 9. 
 for d in (A, B, C): freeze(d, "wind_dir_deg")
 f = run(A, B, C)
 assert len(f) == 1 and f[0]["channel"] == "wind_dir_deg" and f[0]["action"] == "exclude" and "network-wide" in f[0]["issue"], f
+
+A, B, C = fresh(31); A.loc[1000:1010, "rh_pct"] = 100.0               # 10. limit value no longer than another station's
+B.loc[2000:2014, "rh_pct"] = 100.0
+assert run(A, B, C) == [], run(A, B, C)
+A, B, C = fresh(31); A.loc[1000:1010, "rh_pct"] = 100.0               # 11. nobody else holds it -> still excluded
+f = run(A, B, C); assert len(f) == 1 and f[0]["action"] == "exclude" and "limit" in f[0]["issue"], f
 print("all stuck tests passed")

@@ -27,6 +27,13 @@ def varied(s, t0, t1, step):
     w = window(s, t0, t1)
     return None if len(w) < need else bool(w.nunique() > 1)
 
+def longest_at(s, step, res, v):
+    s = s.dropna()
+    if len(s) < 2: return 0
+    _, _, L, V = runs(s, step, res)
+    m = V == v
+    return int(L[m].max()) if m.any() else 0
+
 def find_stuck(sid, o, corr, step, others=None):
     flags, seen = [], set()
     if not np.isfinite(step): return flags
@@ -73,9 +80,13 @@ def find_stuck(sid, o, corr, step, others=None):
             if at_limit and flat_nb and not frozen:
                 issue, action = "long identical readings at a physical limit (also flat at neighbours)", "keep"
                 tail = "so this looks like a real shared condition and is kept."
+            
             elif at_limit and not frozen:
+                net = max([longest_at(usable_series(o2, c2, c), step, res, float(V[i]))
+                           for o2, c2 in others.values() if c in o2.columns and c in BOUNDARY] + [0])
+                if L[i] <= net: continue     # another station holds this limit value at least as long: normal here
                 issue, action = "limit value held unusually long (not confirmed by neighbours)", "exclude"
-                tail = "so a limit value held this long without confirmation from neighbouring stations is treated as a sensor fault and excluded."
+                tail = "so this physical-limit value is unusually persistent at this station and is excluded."
             elif flat_nb and not frozen:
                 issue, action = "flat readings shared with neighbours (possible network-wide fault)", "exclude"
                 tail = "so flat values away from any physical limit at several stations point to a shared cause and are excluded."
@@ -89,7 +100,9 @@ def find_stuck(sid, o, corr, step, others=None):
             note = (f"{c} repeated one value for {int(L[i])} consecutive slots ({L[i] * step / 3600:.3g} h; expected count about "
                     f"10^{logexp / np.log(10):.0f} at this station's own repeat rate), {logger_txt}, and {ref_txt}"
                     f"{', and the series jumped sharply when the run ended' if sharp else ''}, {tail}")
-            flags.append(F(sid, ch, t0, t1, issue, action, note,
-                           ["repeat rate", "neighbours" if refs else "no neighbours"] + (["sharp restart"] if sharp else [])))
+            f = F(sid, ch, t0, t1, issue, action, note,
+                  ["repeat rate", "neighbours" if refs else "no neighbours"] + (["sharp restart"] if sharp else []))
+            f["key"] = "stuck"
+            flags.append(f)
     flags.sort(key=lambda f: f["start_utc"])
     return flags

@@ -34,5 +34,6 @@ def check_position(sid, gaps, t0, t1):
     if gaps[sid] <= max(POS_FLOOR_M, POS_FACTOR * float(np.median(others))): return []
     return [cand("meta:position", sid, "metadata", t0, t1, "station position in stations.csv disagrees with GPS",
                  f"The GPS position is {gaps[sid] / 1000:.3g} km from the stations.csv position while the other stations agree "
-                 f"within {max(others):.3g} m, so one of the two is wrong and distance- or sun-based comparisons for this station are unreliable until it is resolved.",
-                 ["GPS vs metadata"])]
+                 f"within {max(others):.3g} m, so one of the two positions is wrong.",
+                 ["GPS vs metadata"],
+                 "use the GPS median position; stations.csv left unchanged")]

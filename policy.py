@@ -12,3 +12,9 @@ ACTIONS = {
     "shift:pressure_hpa": None,
 }
 ACTIONS["meta:position"] = None
+ACTIONS.update({"step:temp_c": None, "step:rh_pct": None, "step:pressure_hpa": None})
+ACTIONS.update({
+    "step:pressure_hpa": "exclude",
+    "bound:rh_pct:high": "exclude",
+    "meta:position": "correct",
+})

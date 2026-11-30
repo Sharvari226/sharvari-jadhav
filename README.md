@@ -1,5 +1,16 @@
 # Weather-station data-quality checker
 
+Sharvari Jadhav
+Email: sharvarijadhav2206@gmail.com
+Video: https://drive.google.com/file/d/1IdxZITlaUCDdPayM4gskhV-jVUNRkMKW/view?usp=sharing
+Run: python check.py <pack_folder>
+
+Overview
+
+A Python-based data-quality checker for identifying potential faults in weather-station datasets. It analyses timestamped sensor readings and GPS records across multiple stations, generates quality flags, and recommends whether affected data should be excluded, corrected, or retained.
+
+Raw input data is never modified.
+
 `python check.py <pack_folder>` reads a pack and writes `flags.csv` in the current folder.
 
 ## Pack format
